@@ -179,13 +179,12 @@ def build_cleaning_settings_from_sidebar() -> CleaningSettings:
     numeric_strategy_choice = st.sidebar.selectbox("Fill numeric missing values", ["Median", "Mean", "Leave missing"], index=0)
     categorical_strategy_choice = st.sidebar.selectbox(
         "Fill categorical missing values",
-        ["Mode", "Constant value", "Leave missing"],
+        ["Mode", "Leave missing"],
         index=0,
     )
-    categorical_fill_value = st.sidebar.text_input("Constant categorical fill value", value="Unknown")
 
     numeric_strategy_map = {"Median": "median", "Mean": "mean", "Leave missing": "none"}
-    categorical_strategy_map = {"Mode": "mode", "Constant value": "constant", "Leave missing": "none"}
+    categorical_strategy_map = {"Mode": "mode", "Leave missing": "none"}
 
     return CleaningSettings(
         normalize_column_names=normalize_column_names,
@@ -194,7 +193,6 @@ def build_cleaning_settings_from_sidebar() -> CleaningSettings:
         drop_duplicates=drop_duplicates,
         numeric_missing_strategy=numeric_strategy_map[numeric_strategy_choice],
         categorical_missing_strategy=categorical_strategy_map[categorical_strategy_choice],
-        categorical_fill_value=categorical_fill_value,
     )
 
 

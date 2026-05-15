@@ -17,8 +17,7 @@ class CleaningSettings:
     drop_invalid_date_rows: bool = True
     drop_duplicates: bool = True
     numeric_missing_strategy: Literal["none", "median", "mean"] = "median"
-    categorical_missing_strategy: Literal["none", "mode", "constant"] = "mode"
-    categorical_fill_value: str = "Unknown"
+    categorical_missing_strategy: Literal["none", "mode"] = "mode"
 
 
 def normalize_column_name(name: str) -> str:
@@ -105,8 +104,7 @@ def _fill_numeric_missing_values(
 
 def _fill_categorical_missing_values(
     dataframe: pd.DataFrame,
-    strategy: Literal["none", "mode", "constant"],
-    fill_value: str,
+    strategy: Literal["none", "mode"],
 ) -> tuple[pd.DataFrame, list[str]]:
     if strategy == "none":
         return dataframe, []
@@ -121,14 +119,10 @@ def _fill_categorical_missing_values(
         if strategy == "mode":
             mode_values = dataframe[column].mode(dropna=True)
             if mode_values.empty:
-                chosen_fill = fill_value
-            else:
-                chosen_fill = mode_values.iloc[0]
-        else:
-            chosen_fill = fill_value
+                continue
 
-        dataframe[column] = dataframe[column].astype("object").fillna(chosen_fill)
-        filled_columns.append(column)
+            dataframe[column] = dataframe[column].astype("object").fillna(mode_values.iloc[0])
+            filled_columns.append(column)
 
     return dataframe, filled_columns
 
@@ -174,13 +168,11 @@ def clean_dataframe(dataframe: pd.DataFrame, settings: CleaningSettings) -> tupl
     cleaned, categorical_filled_columns = _fill_categorical_missing_values(
         cleaned,
         settings.categorical_missing_strategy,
-        settings.categorical_fill_value,
     )
     if categorical_filled_columns:
-        fill_description = settings.categorical_missing_strategy
-        if fill_description == "constant":
-            fill_description = f'constant value "{settings.categorical_fill_value}"'
-        audit_messages.append(f"Filled categorical missing values with {fill_description} in {len(categorical_filled_columns)} column(s).")
+        audit_messages.append(
+            f"Filled categorical missing values with mode in {len(categorical_filled_columns)} column(s)."
+        )
 
     rows_after_fill = int(cleaned.shape[0])
     duplicate_rows_removed = 0
