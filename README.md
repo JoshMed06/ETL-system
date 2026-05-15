@@ -14,7 +14,6 @@ A Streamlit-based analytics workspace for uploading raw tabular datasets, profil
 - Generates summary insights, correlation checks, and outlier reports
 - Shows original vs cleaned data with a highlighted comparison log
 - Renders interactive Plotly bar, line, pie, scatter, and correlation views
-- Ships with a built-in demo dataset so the workflow works immediately
 - Surfaces frequent categorical values to support quick interpretation
 
 ## Getting Started
@@ -37,11 +36,9 @@ streamlit run app.py
 - `data_cleaning_analytics/profiling.py` - dataset profiling helpers
 - `data_cleaning_analytics/analysis.py` - insight and anomaly summaries
 - `data_cleaning_analytics/visualization.py` - Plotly chart builders
-- `data_cleaning_analytics/sample_data.py` - generated demo dataset with intentional data quality issues
 - `data_cleaning_analytics/io.py` - CSV and Excel loading helpers
 
 ## Notes
 
 - Excel uploads require `openpyxl`.
-- The demo dataset includes duplicated rows, missing values, inconsistent text, and mixed date formats to simulate a real workflow.
 - The cleaning panel can be adjusted in the sidebar without modifying code.

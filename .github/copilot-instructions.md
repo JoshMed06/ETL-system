@@ -14,5 +14,4 @@ This workspace contains a Streamlit-based data cleaning and analytics app.
 
 - Preserve the current dark teal dashboard styling unless the user asks for a redesign.
 - Keep data-cleaning behavior explicit and auditable.
-- Keep the demo dataset messy enough to demonstrate profiling and cleaning.
 - Maintain compatibility with Python 3.10.

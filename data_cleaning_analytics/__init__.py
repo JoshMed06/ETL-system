@@ -5,6 +5,5 @@ __all__ = [
     "cleaning",
     "io",
     "profiling",
-    "sample_data",
     "visualization",
 ]

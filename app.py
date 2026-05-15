@@ -9,7 +9,6 @@ from data_cleaning_analytics.analysis import build_analysis_report
 from data_cleaning_analytics.cleaning import CleaningSettings, clean_dataframe
 from data_cleaning_analytics.io import dataframe_to_csv_bytes, load_tabular_file
 from data_cleaning_analytics.profiling import build_profile
-from data_cleaning_analytics.sample_data import build_demo_dataset
 from data_cleaning_analytics.visualization import (
     category_counts_figure,
     correlation_heatmap_figure,
@@ -64,6 +63,35 @@ def apply_theme() -> None:
             letter-spacing: 0.03em;
             text-transform: uppercase;
         }
+        .workflow-step {
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            background: rgba(15, 23, 42, 0.72);
+            border-radius: 16px;
+            padding: 0.9rem 0.95rem;
+            height: 100%;
+        }
+        .workflow-step h4 {
+            margin: 0.25rem 0 0.35rem;
+            color: #f8fafc;
+        }
+        .workflow-step p {
+            margin: 0;
+            color: #cbd5e1;
+            font-size: 0.92rem;
+            line-height: 1.45;
+        }
+        .workflow-step .step-index {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.7rem;
+            height: 1.7rem;
+            border-radius: 999px;
+            background: rgba(20, 184, 166, 0.16);
+            color: #99f6e4;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
         .panel-card {
             border: 1px solid rgba(148, 163, 184, 0.18);
             background: rgba(15, 23, 42, 0.68);
@@ -93,8 +121,8 @@ def render_hero(source_name: str) -> None:
             <div class="workflow-pill">Upload → Profile → Clean → Analyze → Visualize</div>
             <h1>Data Cleaning and Analytics System</h1>
             <p>
-                Explore raw tabular data, standardize messy fields, and turn CSV or Excel datasets into an interactive
-                decision-making dashboard. Current source: <strong>{source_name}</strong>.
+                Upload a CSV or Excel file, inspect the raw data, apply cleaning rules, analyze the cleaned dataset,
+                and turn the result into an interactive dashboard. Current source: <strong>{source_name}</strong>.
             </p>
         </div>
         """,
@@ -102,25 +130,41 @@ def render_hero(source_name: str) -> None:
     )
 
 
-def load_dataset_from_sidebar() -> tuple[pd.DataFrame, str]:
-    st.sidebar.header("Data source")
-    source_mode = st.sidebar.radio("Choose a dataset source", ["Demo dataset", "Upload CSV or Excel"], index=0)
+def render_workflow_summary() -> None:
+    st.subheader("Workflow")
+    step_columns = st.columns(5)
+    steps = [
+        ("Upload", "Select a CSV or Excel file in the sidebar to start."),
+        ("Profile", "Review the raw dataset before any cleaning rules run."),
+        ("Clean", "Apply the sidebar settings and inspect the audit trail."),
+        ("Analyze", "Generate insights from the cleaned dataset."),
+        ("Visualize", "Build charts from the cleaned data."),
+    ]
 
-    if source_mode == "Demo dataset":
-        demo_rows = st.sidebar.slider("Demo row count", min_value=120, max_value=1000, value=320, step=40)
-        raw_dataframe = build_demo_dataset(rows=demo_rows)
-        return raw_dataframe, f"Generated demo dataset ({demo_rows} rows)"
+    for index, (column, (title, description)) in enumerate(zip(step_columns, steps), start=1):
+        column.markdown(
+            f"""
+            <div class="workflow-step">
+                <span class="step-index">{index}</span>
+                <h4>{title}</h4>
+                <p>{description}</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
+
+def load_dataset_from_sidebar() -> tuple[pd.DataFrame | None, str]:
+    st.sidebar.header("Upload")
     uploaded_file = st.sidebar.file_uploader("Upload a CSV or Excel file", type=["csv", "xls", "xlsx"])
     if uploaded_file is None:
-        st.info("Select a CSV or Excel file from the sidebar to start the workflow.")
-        st.stop()
+        return None, "No file uploaded yet"
 
     try:
         raw_dataframe = load_tabular_file(uploaded_file)
     except Exception as error:
-        st.error(f"Could not read the selected file: {error}")
-        st.stop()
+        st.sidebar.error(f"Could not read the selected file: {error}")
+        return None, "Upload failed"
 
     return raw_dataframe, uploaded_file.name
 
@@ -246,13 +290,19 @@ def render_change_log(dataframe: pd.DataFrame, height: int = 340) -> None:
 def main() -> None:
     apply_theme()
     raw_dataframe, source_name = load_dataset_from_sidebar()
+
+    render_hero(source_name)
+    render_workflow_summary()
+    if raw_dataframe is None:
+        st.info("Upload a CSV or Excel file in the sidebar to start the workflow.")
+        st.stop()
+
     cleaning_settings = build_cleaning_settings_from_sidebar()
     cleaned_dataframe, audit_report = clean_dataframe(raw_dataframe, cleaning_settings)
     raw_profile = build_profile(raw_dataframe)
     cleaned_profile = build_profile(cleaned_dataframe)
     analysis_report = build_analysis_report(cleaned_dataframe)
 
-    render_hero(source_name)
     render_metric_row(
         [
             ("Rows", f"{raw_dataframe.shape[0]:,}"),
@@ -473,7 +523,7 @@ def main() -> None:
             st.plotly_chart(correlation_heatmap_figure(cleaned_dataframe), use_container_width=True)
 
         st.caption(
-            "The dashboard updates from the current dataset and cleaning settings. Demo data intentionally includes missing values, duplicates, and messy text to show the workflow in action."
+            "The dashboard updates from the current dataset and cleaning settings."
         )
 
 
